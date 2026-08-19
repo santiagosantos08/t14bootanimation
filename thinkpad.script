@@ -1,72 +1,73 @@
 // ============================================================
-// THINKPAD T14 GEN 1 - Plymouth Boot Animation Script
-// ============================================================
-
-// ============================================================
-// SECTION 1: CONFIGURATION
+// CONFIGURATION
+// (it tries to run at 50fps, but may vary,
+// just treat it like fixed 50fps if it lags remove components,
+// it's completly cpu rendered so it might lag...)
 // ============================================================
 
 SCREEN_W = Window.GetWidth();
 SCREEN_H = Window.GetHeight();
 
-// --- Phase 1: Static display ---
+// Duration of 'Lenovo' before it transitions to 'Luks2'
 INIT_FRAMES = 5;
 
-// --- Phase 1: Text sequence (Lenovo -> L -> Luks2) ---
+// Deletion of 'Lenovo' text and wirting of 'Luks2'
 TEXT_FRAMES_PER_STEP = 6;    // Frames each text step is shown
 TEXT_TOTAL_STEPS     = 10;   // lenovo, lenov, leno, len, le, l, lu, luk, luks, luks2
 TEXT_TOTAL_FRAMES    = TEXT_FRAMES_PER_STEP * TEXT_TOTAL_STEPS; // 60
 
 // ThinkPad fades in linearly during text phase
-THINKPAD_FADEIN_END = 50;    // Frame within text phase when opacity reaches 1.0
+THINKPAD_FADEIN_END = 50;    // Frame # after lenovo starts deleting when opacity reaches 1.0
 
-// --- Phase 2: Luks2 scaling + password UI fade-in ---
+// 'Luks2' scaling down + password UI fade-in
 LUKS_SCALE_FRAMES = 10;
 LUKS2_FINAL_W     = 278;
 LUKS2_FINAL_H     = 73;
 EASE_LUKS_SCALE   = 3;       // ease-in-out
 
-// --- Password accepted: slide everything out ---
+// Password accepted: slide everything out
 EXIT_FRAMES = 8;
 EASE_EXIT   = 1;             // ease-in
 
-// --- Components: rain in from above ---
-COMP_ENTER_DURATION = 10;
-COMP_ENTER_STAGGER  = 3;
+// Components rain in from above
+COMP_ENTER_DURATION = 10;   // frames from completly outside the screen to final pos
+COMP_ENTER_STAGGER  = 3;    // stagger between individual component enter animations
 EASE_COMP_ENTER     = 3;     // ease-in-out
 
-// --- Labels: slide in from sides ---
+// Labels slide in from sides
 LABEL_ENTER_DURATION = 8;
 LABEL_ENTER_STAGGER  = 3;
 EASE_LABEL_ENTER     = 3;    // ease-in-out
 
-// --- Hold after full assembly ---
+// Hold after full assembly
 HOLD_FRAMES = 50;
 
-// --- Labels: slide out (reverse order) ---
+// Labels slide out in reverse order
 LABEL_EXIT_DURATION = 8;
 LABEL_EXIT_STAGGER  = 3;
 EASE_LABEL_EXIT     = 1;     // ease-in
 
-// --- Components: slide down off screen ---
+// Components slide down off screen
 COMP_EXIT_DURATION = 10;
 COMP_EXIT_STAGGER  = 3;
 EASE_COMP_EXIT     = 1;      // ease-in
 
-// --- Fedora/Spinner idle ---
+// Fedora/Spinner idle
 FEDORA_FADE_FRAMES = 30;
 SPINNER_SPEED      = 0.105;  // Radians per frame (~1 rev per 60 frames)
 
-// --- UI constants ---
+// UI constants
 ASTERISK_START_X = 690;
 ASTERISK_Y       = 456;
 ASTERISK_SPACING = 5;
 MAX_ASTERISKS    = 64;
 PROMPT_FONT      = "Sans 10";
-MESSAGE_FONT     = "Sans 12";
+MESSAGE_FONT     = "Sans 12"; // these fonts need to be in your initram, dont do anything crazy stick to sans or similar, it's none of the fonts you see big on screen, jsut the small luks2 prompt indicating the drive uuid and other system messages if something goes wrong
 
 // ============================================================
-// SECTION 2: EASING FUNCTIONS
+// Easing and interpolation funcs
+// It's made this way so it's easy to change, but not really required
+// I just wanted to try them out quicker and easier before settling on one
 // ============================================================
 
 fun EaseLinear(t) { return t; }
@@ -88,7 +89,8 @@ fun ApplyEase(t, ease_type) {
 fun Lerp(a, b, t) { return a + (b - a) * t; }
 
 // ============================================================
-// SECTION 3: ASSET DATA
+// Asset data, this is mostly just trial and error
+// I started from positions from a Gimp design but lots of them needed some adjustment
 // ============================================================
 
 COMP_COUNT = 31;
@@ -111,7 +113,7 @@ comp_names[26] = "fingerprintcable"; comp_names[27] = "trackpad";
 comp_names[28] = "trackpadcable";   comp_names[29] = "screen";
 comp_names[30] = "keyboard";
 
-// Component final positions (x, y)
+// Component final positions (x, y) the final position is when everything is fully assembled
 comp_fx[0]=1204;  comp_fy[0]=984;
 comp_fx[1]=774;   comp_fy[1]=832;
 comp_fx[2]=1134;  comp_fy[2]=915;
@@ -211,7 +213,7 @@ lbl_dir[29]=1;   // screen           - right
 lbl_dir[30]=-1;  // keyboard         - left
 
 // ============================================================
-// SECTION 4: STATE VARIABLES
+// Animation state
 // ============================================================
 
 PHASE_INIT        = 0;
@@ -227,7 +229,7 @@ PHASE_COMP_EXIT   = 9;
 PHASE_FEDORA      = 10;
 
 phase       = PHASE_INIT;
-if (Plymouth.GetMode() != "boot")
+if (Plymouth.GetMode() != "boot") // skip the Luks screen if not in boot mode, i.e shuting down, suspending, etc
     phase = PHASE_COMP_ENTER;
 phase_frame = 0;
 total_frame = 0;
@@ -242,7 +244,7 @@ fedora_fade_counter = 0;
 spinner_angle       = 0.0;
 
 // ============================================================
-// SECTION 5: SPRITE SETUP
+// Sprites setup
 // setup_i is used for global-scope loops to avoid name conflicts
 // with function-local loop variables.
 // ============================================================
@@ -277,8 +279,7 @@ text_seq_imgs[6] = Image("lu.png");
 text_seq_imgs[7] = Image("luk.png");
 text_seq_imgs[8] = Image("luks.png");
 text_seq_imgs[9] = Image("luks2.png");
-
-// Y position shifts at step 7 (luk) due to taller cap
+// Y position shifts at step 7 (luk) due to taller cap, the k makes the bounding box bigger :/
 text_seq_y[0]=344; text_seq_y[1]=344; text_seq_y[2]=344;
 text_seq_y[3]=344; text_seq_y[4]=344; text_seq_y[5]=344;
 text_seq_y[6]=344; text_seq_y[7]=336; text_seq_y[8]=336;
@@ -369,19 +370,13 @@ spinner_sprite.SetZ(4);
 spinner_sprite.SetOpacity(0);
 
 // ============================================================
-// SECTION 6: TRANSITION HELPER
-// phase_frame is set to -1 so that after the +1 in RefreshCallback
-// it becomes 0 on the first call of the new phase.
+// Scene transitions and callbacks
 // ============================================================
 
 fun TransitionTo(new_phase) {
     phase       = new_phase;
     phase_frame = -1;
 }
-
-// ============================================================
-// SECTION 7: PHASE UPDATE FUNCTIONS
-// ============================================================
 
 fun UpdateInit() {
     rect_sprite.SetOpacity(1);
@@ -649,9 +644,7 @@ fun UpdateFedora() {
     spinner_sprite.SetOpacity(local.t);
 }
 
-// ============================================================
-// SECTION 8: MAIN REFRESH CALLBACK
-// ============================================================
+// Update callback
 
 fun RefreshCallback() {
     total_frame++;
@@ -673,9 +666,7 @@ fun RefreshCallback() {
 
 Plymouth.SetRefreshFunction(RefreshCallback);
 
-// ============================================================
-// SECTION 9: PLYMOUTH EVENT CALLBACKS
-// ============================================================
+// Plymouth event callbacks
 
 fun DisplayPasswordCallback(prompt, bullets) {
     pw_prompt       = prompt;
