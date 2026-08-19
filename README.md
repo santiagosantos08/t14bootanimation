@@ -1,6 +1,8 @@
 ## Showcase
 
-[![Watch the video showcase](t14exploded/thinkpad.png)](https://github.com/santiagosantos08/t14bootanimation/blob/main/video_showcase.mp4)
+![Showcase](video_showcase.gif)
+
+(this is a 20fps gif, the actual thing plays at 50, just github file size limits..)
 
 ## Prerequisites
 
