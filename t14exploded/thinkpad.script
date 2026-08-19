@@ -254,6 +254,7 @@ Window.SetBackgroundBottomColor(0, 0, 0);
 
 // ThinkPad logo
 thinkpad_img    = Image("thinkpad.png");
+thinkpad_img    = thinkpad_img.Scale(Math.Int(thinkpad_img.GetWidth() * 0.75), Math.Int(thinkpad_img.GetHeight() * 0.75));
 thinkpad_sprite = Sprite(thinkpad_img);
 thinkpad_sprite.SetX(58);
 thinkpad_sprite.SetY(46);
@@ -353,6 +354,7 @@ for (setup_i = 0; setup_i < COMP_COUNT; setup_i++) {
 
 // Fedora logo: centered horizontally, base at vertical screen center
 fedora_img    = Image("fedora.png");
+fedora_img    = fedora_img.Scale(Math.Int(fedora_img.GetWidth() * 0.80), Math.Int(fedora_img.GetHeight() * 0.80));
 fedora_sprite = Sprite(fedora_img);
 fedora_sprite.SetX(Math.Int((SCREEN_W - fedora_img.GetWidth()) / 2));
 fedora_sprite.SetY(Math.Int(SCREEN_H / 2 - fedora_img.GetHeight()));
