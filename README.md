@@ -1,6 +1,6 @@
 ## Showcase
 
-https://github.com/santiagosantos08/t14bootanimation/blob/main/video_showcase.mp4
+<video src="https://github.com/santiagosantos08/t14bootanimation/raw/main/video_showcase.mp4" width="100%" controls></video>
 
 ## Prerequisites
 
