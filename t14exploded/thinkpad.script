@@ -216,26 +216,28 @@ lbl_dir[30]=-1;  // keyboard         - left
 // Animation state
 // ============================================================
 
-PHASE_INIT        = 0;
-PHASE_TEXT_ANIM   = 1;
-PHASE_LUKS_SCALE  = 2;
-PHASE_PASSWORD    = 3;
-PHASE_EXIT        = 4;
-PHASE_COMP_ENTER  = 5;
-PHASE_LABEL_ENTER = 6;
-PHASE_HOLD        = 7;
-PHASE_LABEL_EXIT  = 8;
-PHASE_COMP_EXIT   = 9;
-PHASE_FEDORA      = 10;
+PHASE_INIT        = 0; // 5 frames Lenovo
+PHASE_TEXT_ANIM   = 1; // Delete Lenovo and write Luks2
+PHASE_LUKS_SCALE  = 2; // Scale down Luks2
+PHASE_PASSWORD    = 3; // Show pw prompt
+PHASE_EXIT        = 4; // Drop down the pw prompt
+PHASE_COMP_ENTER  = 5; // Computer enters form the top
+PHASE_LABEL_ENTER = 6; // Label enters from the sides
+PHASE_HOLD        = 7; // Hold the screen
+PHASE_LABEL_EXIT  = 8; // Label exits to the sides
+PHASE_COMP_EXIT   = 9; // Computer exits to the bottom
+PHASE_FEDORA      = 10; // Fedora spinner
 
 phase       = PHASE_INIT;
 local.mode  = Plymouth.GetMode();
-if (local.mode == "shutdown" || local.mode == "suspend" || local.mode == "unknown") {
+if (local.mode == "shutdown" || local.mode == "suspend") {
     phase = PHASE_HOLD;
 } else if (local.mode == "resume") {
     phase = PHASE_COMP_ENTER;
-} else { // "boot"
+} else if (local.mode == "boot") {
     phase = PHASE_INIT;
+} else { //unknown
+    phase = PHASE_FEDORA;
 }
 phase_frame = 0;
 total_frame = 0;
