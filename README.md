@@ -2,7 +2,7 @@
 
 ![Showcase](video_showcase.gif)
 
-(this is a 20fps gif, the actual thing plays at 50, just github file size limits..)
+(this is a 20fps gif, the actual thing plays at 50, github limits individual files to 10mb..)
 
 ## Prerequisites
 
@@ -57,3 +57,6 @@ This theme relies on Plymouth's `script` module. Depending on your distribution,
 ## Customization
 
 To learn how to tweak or edit Plymouth script animations, refer to the [Plymouth Scripting Documentation](https://www.freedesktop.org/wiki/Software/Plymouth/Scripts/).
+
+This theme assumes you are using Luks and have a 1080p screen, you'll have to modify it otherwise.
+The Fedora logo is also hard coded, you'll have to replace it with your own if you are not using Fedora, this doesn't require editing the script just change the png for another one with the same name, it gets automatically centered.
