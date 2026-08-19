@@ -25,10 +25,11 @@ This theme relies on Plymouth's `script` module. Depending on your distribution,
 
 ## Installation
 
-1. Copy the theme directory to your system's Plymouth themes directory:
+1. Copy the theme directory to your system's Plymouth themes directory using `sudo`:
    ```bash
    sudo cp -r t14exploded /usr/share/plymouth/themes/
    ```
+   *Note: The directory name (`t14exploded`) must match the theme configuration name. Plymouth expects the theme directory name to match the name of the `.plymouth` file inside it (e.g., `t14exploded.plymouth`), as well as the `ImageDir` and `ScriptFile` paths declared inside that file.*
 
 2. Set `t14exploded` as the default theme:
    ```bash
