@@ -32,12 +32,12 @@ EASE_EXIT   = 1;             // ease-in
 
 // --- Components: rain in from above ---
 COMP_ENTER_DURATION = 10;
-COMP_ENTER_STAGGER  = 5;
+COMP_ENTER_STAGGER  = 3;
 EASE_COMP_ENTER     = 3;     // ease-in-out
 
 // --- Labels: slide in from sides ---
 LABEL_ENTER_DURATION = 8;
-LABEL_ENTER_STAGGER  = 4;
+LABEL_ENTER_STAGGER  = 3;
 EASE_LABEL_ENTER     = 3;    // ease-in-out
 
 // --- Hold after full assembly ---
@@ -45,12 +45,12 @@ HOLD_FRAMES = 50;
 
 // --- Labels: slide out (reverse order) ---
 LABEL_EXIT_DURATION = 8;
-LABEL_EXIT_STAGGER  = 4;
+LABEL_EXIT_STAGGER  = 3;
 EASE_LABEL_EXIT     = 1;     // ease-in
 
 // --- Components: slide down off screen ---
 COMP_EXIT_DURATION = 10;
-COMP_EXIT_STAGGER  = 5;
+COMP_EXIT_STAGGER  = 3;
 EASE_COMP_EXIT     = 1;      // ease-in
 
 // --- Fedora/Spinner idle ---
