@@ -1,0 +1,698 @@
+// ============================================================
+// THINKPAD T14 GEN 1 - Plymouth Boot Animation Script
+// ============================================================
+
+// ============================================================
+// SECTION 1: CONFIGURATION
+// ============================================================
+
+SCREEN_W = Window.GetWidth();
+SCREEN_H = Window.GetHeight();
+
+// --- Phase 1: Static display ---
+INIT_FRAMES = 5;
+
+// --- Phase 1: Text sequence (Lenovo -> L -> Luks2) ---
+TEXT_FRAMES_PER_STEP = 6;    // Frames each text step is shown
+TEXT_TOTAL_STEPS     = 10;   // lenovo, lenov, leno, len, le, l, lu, luk, luks, luks2
+TEXT_TOTAL_FRAMES    = TEXT_FRAMES_PER_STEP * TEXT_TOTAL_STEPS; // 60
+
+// ThinkPad fades in linearly during text phase
+THINKPAD_FADEIN_END = 50;    // Frame within text phase when opacity reaches 1.0
+
+// --- Phase 2: Luks2 scaling + password UI fade-in ---
+LUKS_SCALE_FRAMES = 10;
+LUKS2_FINAL_W     = 278;
+LUKS2_FINAL_H     = 73;
+EASE_LUKS_SCALE   = 3;       // ease-in-out
+
+// --- Password accepted: slide everything out ---
+EXIT_FRAMES = 8;
+EASE_EXIT   = 1;             // ease-in
+
+// --- Components: rain in from above ---
+COMP_ENTER_DURATION = 10;
+COMP_ENTER_STAGGER  = 5;
+EASE_COMP_ENTER     = 3;     // ease-in-out
+
+// --- Labels: slide in from sides ---
+LABEL_ENTER_DURATION = 8;
+LABEL_ENTER_STAGGER  = 4;
+EASE_LABEL_ENTER     = 3;    // ease-in-out
+
+// --- Hold after full assembly ---
+HOLD_FRAMES = 50;
+
+// --- Labels: slide out (reverse order) ---
+LABEL_EXIT_DURATION = 8;
+LABEL_EXIT_STAGGER  = 4;
+EASE_LABEL_EXIT     = 1;     // ease-in
+
+// --- Components: slide down off screen ---
+COMP_EXIT_DURATION = 10;
+COMP_EXIT_STAGGER  = 5;
+EASE_COMP_EXIT     = 1;      // ease-in
+
+// --- Fedora/Spinner idle ---
+FEDORA_FADE_FRAMES = 30;
+SPINNER_SPEED      = 0.105;  // Radians per frame (~1 rev per 60 frames)
+
+// --- UI constants ---
+ASTERISK_START_X = 690;
+ASTERISK_Y       = 456;
+ASTERISK_SPACING = 5;
+MAX_ASTERISKS    = 64;
+PROMPT_FONT      = "Sans 10";
+MESSAGE_FONT     = "Sans 12";
+
+// ============================================================
+// SECTION 2: EASING FUNCTIONS
+// ============================================================
+
+fun EaseLinear(t) { return t; }
+fun EaseIn(t)     { return t * t; }
+fun EaseOut(t)    { return t * (2.0 - t); }
+fun EaseInOut(t) {
+    if (t < 0.5) return 2.0 * t * t;
+    return -1.0 + (4.0 - 2.0 * t) * t;
+}
+
+fun ApplyEase(t, ease_type) {
+    t = Math.Clamp(t, 0.0, 1.0);
+    if (ease_type == 0) return EaseLinear(t);
+    if (ease_type == 1) return EaseIn(t);
+    if (ease_type == 2) return EaseOut(t);
+    return EaseInOut(t);
+}
+
+fun Lerp(a, b, t) { return a + (b - a) * t; }
+
+// ============================================================
+// SECTION 3: ASSET DATA
+// ============================================================
+
+COMP_COUNT = 31;
+
+// Component entry/exit order
+comp_names[0]  = "sata";            comp_names[1]  = "bottom";
+comp_names[2]  = "nvme";            comp_names[3]  = "wireless";
+comp_names[4]  = "rfidcable";       comp_names[5]  = "sim";
+comp_names[6]  = "rfid";            comp_names[7]  = "cmos";
+comp_names[8]  = "smartcard";       comp_names[9]  = "battery";
+comp_names[10] = "smartcardcable";  comp_names[11] = "mobo";
+comp_names[12] = "usb";             comp_names[13] = "hallsensor";
+comp_names[14] = "antennas";        comp_names[15] = "ram";
+comp_names[16] = "usbcable";        comp_names[17] = "cooler";
+comp_names[18] = "ethernet";        comp_names[19] = "nfcantenna";
+comp_names[20] = "deck";            comp_names[21] = "nfccable";
+comp_names[22] = "powerbutton";     comp_names[23] = "powerbuttoncable";
+comp_names[24] = "fingerprint";     comp_names[25] = "speakers";
+comp_names[26] = "fingerprintcable"; comp_names[27] = "trackpad";
+comp_names[28] = "trackpadcable";   comp_names[29] = "screen";
+comp_names[30] = "keyboard";
+
+// Component final positions (x, y)
+comp_fx[0]=1204;  comp_fy[0]=984;
+comp_fx[1]=774;   comp_fy[1]=832;
+comp_fx[2]=1134;  comp_fy[2]=915;
+comp_fx[3]=1191;  comp_fy[3]=906;
+comp_fx[4]=1045;  comp_fy[4]=839;
+comp_fx[5]=663;   comp_fy[5]=881;
+comp_fx[6]=1180;  comp_fy[6]=851;
+comp_fx[7]=620;   comp_fy[7]=821;
+comp_fx[8]=1081;  comp_fy[8]=805;
+comp_fx[9]=647;   comp_fy[9]=742;
+comp_fx[10]=1103; comp_fy[10]=727;
+comp_fx[11]=721;  comp_fy[11]=678;
+comp_fx[12]=1193; comp_fy[12]=723;
+comp_fx[13]=721;  comp_fy[13]=623;
+comp_fx[14]=820;  comp_fy[14]=614;
+comp_fx[15]=629;  comp_fy[15]=633;
+comp_fx[16]=1201; comp_fy[16]=629;
+comp_fx[17]=821;  comp_fy[17]=520;
+comp_fx[18]=1197; comp_fy[18]=581;
+comp_fx[19]=713;  comp_fy[19]=588;
+comp_fx[20]=821;  comp_fy[20]=371;
+comp_fx[21]=732;  comp_fy[21]=533;
+comp_fx[22]=1256; comp_fy[22]=533;
+comp_fx[23]=1236; comp_fy[23]=493;
+comp_fx[24]=683;  comp_fy[24]=450;
+comp_fx[25]=1179; comp_fy[25]=425;
+comp_fx[26]=717;  comp_fy[26]=384;
+comp_fx[27]=785;  comp_fy[27]=346;
+comp_fx[28]=714;  comp_fy[28]=301;
+comp_fx[29]=934;  comp_fy[29]=9;
+comp_fx[30]=634;  comp_fy[30]=151;
+
+// Label final positions (x, y)
+lbl_fx[0]=1253;  lbl_fy[0]=983;
+lbl_fx[1]=337;   lbl_fy[1]=957;
+lbl_fx[2]=1223;  lbl_fy[2]=915;
+lbl_fx[3]=1241;  lbl_fy[3]=915;
+lbl_fx[4]=1159;  lbl_fy[4]=881;
+lbl_fx[5]=413;   lbl_fy[5]=868;
+lbl_fx[6]=1233;  lbl_fy[6]=848;
+lbl_fx[7]=421;   lbl_fy[7]=828;
+lbl_fx[8]=1173;  lbl_fy[8]=813;
+lbl_fx[9]=349;   lbl_fy[9]=774;
+lbl_fx[10]=1139; lbl_fy[10]=743;
+lbl_fx[11]=414;  lbl_fy[11]=715;
+lbl_fx[12]=1223; lbl_fy[12]=709;
+lbl_fx[13]=332;  lbl_fy[13]=677;
+lbl_fx[14]=1118; lbl_fy[14]=676;
+lbl_fx[15]=304;  lbl_fy[15]=642;
+lbl_fx[16]=1235; lbl_fy[16]=639;
+lbl_fx[17]=274;  lbl_fy[17]=607;
+lbl_fx[18]=1243; lbl_fy[18]=590;
+lbl_fx[19]=446;  lbl_fy[19]=573;
+lbl_fx[20]=1138; lbl_fy[20]=556;
+lbl_fx[21]=462;  lbl_fy[21]=521;
+lbl_fx[22]=1270; lbl_fy[22]=522;
+lbl_fx[23]=1285; lbl_fy[23]=488;
+lbl_fx[24]=362;  lbl_fy[24]=439;
+lbl_fx[25]=1259; lbl_fy[25]=429;
+lbl_fx[26]=298;  lbl_fy[26]=386;
+lbl_fx[27]=467;  lbl_fy[27]=349;
+lbl_fx[28]=403;  lbl_fy[28]=309;
+lbl_fx[29]=1244; lbl_fy[29]=278;
+lbl_fx[30]=463;  lbl_fy[30]=201;
+
+// Label direction: 1 = from right, -1 = from left
+lbl_dir[0]=1;    // sata             - right
+lbl_dir[1]=-1;   // bottom           - left
+lbl_dir[2]=1;    // nvme             - right
+lbl_dir[3]=1;    // wireless         - right
+lbl_dir[4]=1;    // rfidcable        - right
+lbl_dir[5]=-1;   // sim              - left
+lbl_dir[6]=1;    // rfid             - right
+lbl_dir[7]=-1;   // cmos             - left
+lbl_dir[8]=1;    // smartcard        - right
+lbl_dir[9]=-1;   // battery          - left
+lbl_dir[10]=1;   // smartcardcable   - right
+lbl_dir[11]=-1;  // mobo             - left
+lbl_dir[12]=1;   // usb              - right
+lbl_dir[13]=-1;  // hallsensor       - left
+lbl_dir[14]=1;   // antennas         - right
+lbl_dir[15]=-1;  // ram              - left
+lbl_dir[16]=1;   // usbcable         - right
+lbl_dir[17]=-1;  // cooler           - left
+lbl_dir[18]=1;   // ethernet         - right
+lbl_dir[19]=-1;  // nfcantenna       - left
+lbl_dir[20]=1;   // deck             - right
+lbl_dir[21]=-1;  // nfccable         - left
+lbl_dir[22]=1;   // powerbutton      - right
+lbl_dir[23]=1;   // powerbuttoncable - right
+lbl_dir[24]=-1;  // fingerprint      - left
+lbl_dir[25]=1;   // speakers         - right
+lbl_dir[26]=-1;  // fingerprintcable - left
+lbl_dir[27]=-1;  // trackpad         - left
+lbl_dir[28]=-1;  // trackpadcable    - left
+lbl_dir[29]=1;   // screen           - right
+lbl_dir[30]=-1;  // keyboard         - left
+
+// ============================================================
+// SECTION 4: STATE VARIABLES
+// ============================================================
+
+PHASE_INIT        = 0;
+PHASE_TEXT_ANIM   = 1;
+PHASE_LUKS_SCALE  = 2;
+PHASE_PASSWORD    = 3;
+PHASE_EXIT        = 4;
+PHASE_COMP_ENTER  = 5;
+PHASE_LABEL_ENTER = 6;
+PHASE_HOLD        = 7;
+PHASE_LABEL_EXIT  = 8;
+PHASE_COMP_EXIT   = 9;
+PHASE_FEDORA      = 10;
+
+phase       = PHASE_INIT;
+phase_frame = 0;
+total_frame = 0;
+
+display_normal_flag = 0;
+pw_prompt           = "";
+pw_bullets          = 0;
+pw_needs_update     = 0;
+prompt_y            = 0;
+
+fedora_fade_counter = 0;
+spinner_angle       = 0.0;
+
+// ============================================================
+// SECTION 5: SPRITE SETUP
+// setup_i is used for global-scope loops to avoid name conflicts
+// with function-local loop variables.
+// ============================================================
+
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+// ThinkPad logo
+thinkpad_img    = Image("thinkpad.png");
+thinkpad_sprite = Sprite(thinkpad_img);
+thinkpad_sprite.SetX(58);
+thinkpad_sprite.SetY(46);
+thinkpad_sprite.SetZ(1);
+thinkpad_sprite.SetOpacity(0);
+
+// Red rectangle
+rect_img    = Image("red_rectangle.png");
+rect_sprite = Sprite(rect_img);
+rect_sprite.SetX(577);
+rect_sprite.SetY(282);
+rect_sprite.SetZ(5);
+rect_sprite.SetOpacity(0);
+
+// Text sequence: lenovo -> luks2
+text_seq_imgs[0] = Image("lenovo.png");
+text_seq_imgs[1] = Image("lenov.png");
+text_seq_imgs[2] = Image("leno.png");
+text_seq_imgs[3] = Image("len.png");
+text_seq_imgs[4] = Image("le.png");
+text_seq_imgs[5] = Image("l.png");
+text_seq_imgs[6] = Image("lu.png");
+text_seq_imgs[7] = Image("luk.png");
+text_seq_imgs[8] = Image("luks.png");
+text_seq_imgs[9] = Image("luks2.png");
+
+// Y position shifts at step 7 (luk) due to taller cap
+text_seq_y[0]=344; text_seq_y[1]=344; text_seq_y[2]=344;
+text_seq_y[3]=344; text_seq_y[4]=344; text_seq_y[5]=344;
+text_seq_y[6]=344; text_seq_y[7]=336; text_seq_y[8]=336;
+text_seq_y[9]=336;
+
+luks2_orig_img = text_seq_imgs[9];
+
+text_sprite = Sprite(text_seq_imgs[0]);
+text_sprite.SetX(622);
+text_sprite.SetY(344);
+text_sprite.SetZ(6);
+text_sprite.SetOpacity(0);
+
+// Password UI
+pw_underline_img    = Image("pw_underline.png");
+pw_underline_sprite = Sprite(pw_underline_img);
+pw_underline_sprite.SetX(608);
+pw_underline_sprite.SetY(511);
+pw_underline_sprite.SetZ(6);
+pw_underline_sprite.SetOpacity(0);
+
+key_icon_img    = Image("key_icon.png");
+key_icon_sprite = Sprite(key_icon_img);
+key_icon_sprite.SetX(608);
+key_icon_sprite.SetY(456);
+key_icon_sprite.SetZ(6);
+key_icon_sprite.SetOpacity(0);
+
+asterisk_img = Image("asterisk.png");
+asterisk_w   = asterisk_img.GetWidth();
+
+setup_i = 0;
+for (setup_i = 0; setup_i < MAX_ASTERISKS; setup_i++) {
+    asterisk_sprites[setup_i] = Sprite(asterisk_img);
+    asterisk_sprites[setup_i].SetX(ASTERISK_START_X + setup_i * (asterisk_w + ASTERISK_SPACING));
+    asterisk_sprites[setup_i].SetY(ASTERISK_Y);
+    asterisk_sprites[setup_i].SetZ(7);
+    asterisk_sprites[setup_i].SetOpacity(0);
+}
+
+prompt_sprite = Sprite();
+prompt_sprite.SetZ(7);
+prompt_sprite.SetOpacity(0);
+
+message_sprite = Sprite();
+message_sprite.SetZ(10);
+message_sprite.SetOpacity(0);
+
+// Components (c_ prefix)
+for (setup_i = 0; setup_i < COMP_COUNT; setup_i++) {
+    comp_imgs[setup_i]    = Image("c_" + comp_names[setup_i] + ".png");
+    comp_sprites[setup_i] = Sprite(comp_imgs[setup_i]);
+    comp_sprites[setup_i].SetX(comp_fx[setup_i]);
+    comp_sprites[setup_i].SetY(comp_fy[setup_i] - SCREEN_H);
+    comp_sprites[setup_i].SetZ(2);
+    comp_sprites[setup_i].SetOpacity(0);
+}
+
+// Labels (l_ prefix)
+for (setup_i = 0; setup_i < COMP_COUNT; setup_i++) {
+    lbl_imgs[setup_i]    = Image("l_" + comp_names[setup_i] + ".png");
+    lbl_sprites[setup_i] = Sprite(lbl_imgs[setup_i]);
+    if (lbl_dir[setup_i] == 1)
+        lbl_sprites[setup_i].SetX(SCREEN_W);
+    else
+        lbl_sprites[setup_i].SetX(0 - lbl_imgs[setup_i].GetWidth());
+    lbl_sprites[setup_i].SetY(lbl_fy[setup_i]);
+    lbl_sprites[setup_i].SetZ(3);
+    lbl_sprites[setup_i].SetOpacity(0);
+}
+
+// Fedora logo: centered horizontally, base at vertical screen center
+fedora_img    = Image("fedora.png");
+fedora_sprite = Sprite(fedora_img);
+fedora_sprite.SetX(Math.Int((SCREEN_W - fedora_img.GetWidth()) / 2));
+fedora_sprite.SetY(Math.Int(SCREEN_H / 2 - fedora_img.GetHeight()));
+fedora_sprite.SetZ(4);
+fedora_sprite.SetOpacity(0);
+
+// Spinner: store center so we can correct bounding box after rotation
+spinner_img    = Image("spinner.png");
+spinner_orig_w = spinner_img.GetWidth();
+spinner_orig_h = spinner_img.GetHeight();
+spinner_cx     = 931 + Math.Int(spinner_orig_w / 2);
+spinner_cy     = 609 + Math.Int(spinner_orig_h / 2);
+spinner_sprite = Sprite();
+spinner_sprite.SetZ(4);
+spinner_sprite.SetOpacity(0);
+
+// ============================================================
+// SECTION 6: TRANSITION HELPER
+// phase_frame is set to -1 so that after the +1 in RefreshCallback
+// it becomes 0 on the first call of the new phase.
+// ============================================================
+
+fun TransitionTo(new_phase) {
+    phase       = new_phase;
+    phase_frame = -1;
+}
+
+// ============================================================
+// SECTION 7: PHASE UPDATE FUNCTIONS
+// ============================================================
+
+fun UpdateInit() {
+    rect_sprite.SetOpacity(1);
+    text_sprite.SetOpacity(1);
+
+    if (phase_frame >= INIT_FRAMES - 1) {
+        TransitionTo(PHASE_TEXT_ANIM);
+    }
+}
+
+fun UpdateTextAnim() {
+    local.step = Math.Int(phase_frame / TEXT_FRAMES_PER_STEP);
+    if (step >= TEXT_TOTAL_STEPS) step = TEXT_TOTAL_STEPS - 1;
+
+    text_sprite.SetImage(text_seq_imgs[step]);
+    text_sprite.SetY(text_seq_y[step]);
+
+    // ThinkPad linear fade-in, capped at 1.0
+    thinkpad_sprite.SetOpacity(Math.Min(phase_frame / THINKPAD_FADEIN_END, 1.0));
+
+    if (phase_frame >= TEXT_TOTAL_FRAMES - 1) {
+        TransitionTo(PHASE_LUKS_SCALE);
+    }
+}
+
+fun UpdateLuksScale() {
+    local.raw_t;
+    if (phase_frame >= LUKS_SCALE_FRAMES - 1)
+        local.raw_t = 1.0;
+    else
+        local.raw_t = phase_frame / (LUKS_SCALE_FRAMES - 1);
+
+    local.t = ApplyEase(local.raw_t, EASE_LUKS_SCALE);
+
+    local.new_w = Math.Int(Lerp(luks2_orig_img.GetWidth(), LUKS2_FINAL_W, t));
+    local.new_h = Math.Int(Lerp(luks2_orig_img.GetHeight(), LUKS2_FINAL_H, t));
+    text_sprite.SetImage(luks2_orig_img.Scale(local.new_w, local.new_h));
+    text_sprite.SetY(336);
+
+    pw_underline_sprite.SetOpacity(t);
+    key_icon_sprite.SetOpacity(t);
+
+    if (phase_frame >= LUKS_SCALE_FRAMES - 1) {
+        if (display_normal_flag)
+            TransitionTo(PHASE_EXIT);
+        else
+            TransitionTo(PHASE_PASSWORD);
+    }
+}
+
+fun UpdatePassword() {
+    local.i = 0;
+
+    if (pw_needs_update) {
+        for (i = 0; i < MAX_ASTERISKS; i++) {
+            if (i < pw_bullets)
+                asterisk_sprites[i].SetOpacity(1);
+            else
+                asterisk_sprites[i].SetOpacity(0);
+        }
+
+        if (pw_prompt != "") {
+            local.p_img = Image.Text(pw_prompt, 1, 1, 1, 1, PROMPT_FONT);
+            prompt_sprite.SetImage(local.p_img);
+            prompt_sprite.SetX(Math.Int((SCREEN_W - local.p_img.GetWidth()) / 2));
+            prompt_y = 282 + rect_img.GetHeight() + 5;
+            prompt_sprite.SetY(prompt_y);
+            prompt_sprite.SetOpacity(1);
+        }
+        pw_needs_update = 0;
+    }
+
+    if (display_normal_flag) {
+        TransitionTo(PHASE_EXIT);
+    }
+}
+
+fun UpdateExit() {
+    local.raw_t;
+    if (phase_frame >= EXIT_FRAMES - 1)
+        local.raw_t = 1.0;
+    else
+        local.raw_t = phase_frame / (EXIT_FRAMES - 1);
+
+    local.t      = ApplyEase(local.raw_t, EASE_EXIT);
+    local.offset = Math.Int(local.t * SCREEN_H);
+    local.i      = 0;
+
+    rect_sprite.SetY(282 + local.offset);
+    text_sprite.SetY(336 + local.offset);
+    pw_underline_sprite.SetY(511 + local.offset);
+    key_icon_sprite.SetY(456 + local.offset);
+
+    for (i = 0; i < pw_bullets; i++) {
+        asterisk_sprites[i].SetY(ASTERISK_Y + local.offset);
+    }
+
+    if (prompt_sprite.GetOpacity() > 0) {
+        prompt_sprite.SetY(prompt_y + local.offset);
+    }
+
+    thinkpad_sprite.SetOpacity(1.0 - local.t);
+
+    if (phase_frame >= EXIT_FRAMES - 1) {
+        rect_sprite.SetOpacity(0);
+        text_sprite.SetOpacity(0);
+        pw_underline_sprite.SetOpacity(0);
+        key_icon_sprite.SetOpacity(0);
+        for (i = 0; i < MAX_ASTERISKS; i++) {
+            asterisk_sprites[i].SetOpacity(0);
+        }
+        prompt_sprite.SetOpacity(0);
+        thinkpad_sprite.SetOpacity(0);
+        TransitionTo(PHASE_COMP_ENTER);
+    }
+}
+
+fun UpdateCompEnter() {
+    local.total = (COMP_COUNT - 1) * COMP_ENTER_STAGGER + COMP_ENTER_DURATION - 1;
+    local.i     = 0;
+
+    for (i = 0; i < COMP_COUNT; i++) {
+        local.lf = phase_frame - i * COMP_ENTER_STAGGER;
+
+        if (local.lf < 0) {
+            comp_sprites[i].SetOpacity(0);
+        } else if (local.lf >= COMP_ENTER_DURATION - 1) {
+            comp_sprites[i].SetX(comp_fx[i]);
+            comp_sprites[i].SetY(comp_fy[i]);
+            comp_sprites[i].SetOpacity(1);
+        } else {
+            local.t = ApplyEase(local.lf / (COMP_ENTER_DURATION - 1), EASE_COMP_ENTER);
+            comp_sprites[i].SetY(Math.Int(Lerp(comp_fy[i] - SCREEN_H, comp_fy[i], local.t)));
+            comp_sprites[i].SetOpacity(1);
+        }
+    }
+
+    if (phase_frame >= local.total) {
+        TransitionTo(PHASE_LABEL_ENTER);
+    }
+}
+
+fun UpdateLabelEnter() {
+    local.total = (COMP_COUNT - 1) * LABEL_ENTER_STAGGER + LABEL_ENTER_DURATION - 1;
+    local.i     = 0;
+
+    for (i = 0; i < COMP_COUNT; i++) {
+        local.lf      = phase_frame - i * LABEL_ENTER_STAGGER;
+        local.start_x = 0;
+        if (lbl_dir[i] == 1)
+            local.start_x = SCREEN_W;
+        else
+            local.start_x = 0 - lbl_imgs[i].GetWidth();
+
+        if (local.lf < 0) {
+            lbl_sprites[i].SetOpacity(0);
+        } else if (local.lf >= LABEL_ENTER_DURATION - 1) {
+            lbl_sprites[i].SetX(lbl_fx[i]);
+            lbl_sprites[i].SetOpacity(1);
+        } else {
+            local.t = ApplyEase(local.lf / (LABEL_ENTER_DURATION - 1), EASE_LABEL_ENTER);
+            lbl_sprites[i].SetX(Math.Int(Lerp(local.start_x, lbl_fx[i], local.t)));
+            lbl_sprites[i].SetOpacity(1);
+        }
+    }
+
+    if (phase_frame >= local.total) {
+        TransitionTo(PHASE_HOLD);
+    }
+}
+
+fun UpdateHold() {
+    if (phase_frame >= HOLD_FRAMES - 1) {
+        TransitionTo(PHASE_LABEL_EXIT);
+    }
+}
+
+fun UpdateLabelExit() {
+    // Reverse order: keyboard (index 30) exits first, sata (index 0) exits last
+    local.total = (COMP_COUNT - 1) * LABEL_EXIT_STAGGER + LABEL_EXIT_DURATION - 1;
+    local.i     = 0;
+
+    for (i = 0; i < COMP_COUNT; i++) {
+        local.rev   = COMP_COUNT - 1 - i;
+        local.lf    = phase_frame - i * LABEL_EXIT_STAGGER;
+        local.end_x = 0;
+        if (lbl_dir[local.rev] == 1)
+            local.end_x = SCREEN_W;
+        else
+            local.end_x = 0 - lbl_imgs[local.rev].GetWidth();
+
+        if (local.lf < 0) {
+            lbl_sprites[local.rev].SetX(lbl_fx[local.rev]);
+            lbl_sprites[local.rev].SetOpacity(1);
+        } else if (local.lf < LABEL_EXIT_DURATION) {
+            local.t = ApplyEase(local.lf / (LABEL_EXIT_DURATION - 1), EASE_LABEL_EXIT);
+            lbl_sprites[local.rev].SetX(Math.Int(Lerp(lbl_fx[local.rev], local.end_x, local.t)));
+            lbl_sprites[local.rev].SetOpacity(1);
+        } else {
+            lbl_sprites[local.rev].SetOpacity(0);
+        }
+    }
+
+    if (phase_frame >= local.total) {
+        for (i = 0; i < COMP_COUNT; i++) {
+            lbl_sprites[i].SetOpacity(0);
+        }
+        TransitionTo(PHASE_COMP_EXIT);
+    }
+}
+
+fun UpdateCompExit() {
+    local.total = (COMP_COUNT - 1) * COMP_EXIT_STAGGER + COMP_EXIT_DURATION - 1;
+    local.i     = 0;
+
+    for (i = 0; i < COMP_COUNT; i++) {
+        local.lf    = phase_frame - i * COMP_EXIT_STAGGER;
+        local.end_y = comp_fy[i] + SCREEN_H;
+
+        if (local.lf < 0) {
+            comp_sprites[i].SetX(comp_fx[i]);
+            comp_sprites[i].SetY(comp_fy[i]);
+            comp_sprites[i].SetOpacity(1);
+        } else if (local.lf < COMP_EXIT_DURATION) {
+            local.t = ApplyEase(local.lf / (COMP_EXIT_DURATION - 1), EASE_COMP_EXIT);
+            comp_sprites[i].SetY(Math.Int(Lerp(comp_fy[i], local.end_y, local.t)));
+            comp_sprites[i].SetOpacity(1);
+        } else {
+            comp_sprites[i].SetOpacity(0);
+        }
+    }
+
+    if (phase_frame >= local.total) {
+        for (i = 0; i < COMP_COUNT; i++) {
+            comp_sprites[i].SetOpacity(0);
+        }
+        TransitionTo(PHASE_FEDORA);
+    }
+}
+
+fun UpdateFedora() {
+    if (phase_frame == 0) {
+        thinkpad_sprite.SetX(58);
+        thinkpad_sprite.SetY(46);
+        fedora_fade_counter = 0;
+    }
+
+    fedora_fade_counter++;
+    local.t = Math.Min(fedora_fade_counter / FEDORA_FADE_FRAMES, 1.0);
+
+    fedora_sprite.SetOpacity(local.t);
+    thinkpad_sprite.SetOpacity(local.t);
+
+    // Rotate and reposition to keep center fixed (corrects bounding box)
+    spinner_angle += SPINNER_SPEED;
+    if (spinner_angle >= 2.0 * Math.Pi)
+        spinner_angle -= 2.0 * Math.Pi;
+
+    local.rot_img = spinner_img.Rotate(spinner_angle);
+    local.rot_w   = local.rot_img.GetWidth();
+    local.rot_h   = local.rot_img.GetHeight();
+    spinner_sprite.SetImage(local.rot_img);
+    spinner_sprite.SetX(spinner_cx - Math.Int(local.rot_w / 2));
+    spinner_sprite.SetY(spinner_cy - Math.Int(local.rot_h / 2));
+    spinner_sprite.SetOpacity(local.t);
+}
+
+// ============================================================
+// SECTION 8: MAIN REFRESH CALLBACK
+// ============================================================
+
+fun RefreshCallback() {
+    total_frame++;
+
+    if      (phase == PHASE_INIT)        UpdateInit();
+    else if (phase == PHASE_TEXT_ANIM)   UpdateTextAnim();
+    else if (phase == PHASE_LUKS_SCALE)  UpdateLuksScale();
+    else if (phase == PHASE_PASSWORD)    UpdatePassword();
+    else if (phase == PHASE_EXIT)        UpdateExit();
+    else if (phase == PHASE_COMP_ENTER)  UpdateCompEnter();
+    else if (phase == PHASE_LABEL_ENTER) UpdateLabelEnter();
+    else if (phase == PHASE_HOLD)        UpdateHold();
+    else if (phase == PHASE_LABEL_EXIT)  UpdateLabelExit();
+    else if (phase == PHASE_COMP_EXIT)   UpdateCompExit();
+    else if (phase == PHASE_FEDORA)      UpdateFedora();
+
+    phase_frame++;
+}
+
+Plymouth.SetRefreshFunction(RefreshCallback);
+
+// ============================================================
+// SECTION 9: PLYMOUTH EVENT CALLBACKS
+// ============================================================
+
+fun DisplayPasswordCallback(prompt, bullets) {
+    pw_prompt       = prompt;
+    pw_bullets      = bullets;
+    pw_needs_update = 1;
+}
+
+fun DisplayNormalCallback() {
+    display_normal_flag = 1;
+}
+
+fun MessageCallback(msg) {
+    local.m_img = Image.Text(msg, 1, 1, 1, 1, MESSAGE_FONT);
+    message_sprite.SetImage(local.m_img);
+    message_sprite.SetX(Math.Int((SCREEN_W - local.m_img.GetWidth()) / 2));
+    message_sprite.SetY(Math.Int(SCREEN_H - local.m_img.GetHeight() - 10));
+    message_sprite.SetOpacity(1);
+}
+
+Plymouth.SetDisplayPasswordFunction(DisplayPasswordCallback);
+Plymouth.SetDisplayNormalFunction(DisplayNormalCallback);
+Plymouth.SetMessageFunction(MessageCallback);

@@ -1,0 +1,350 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<!-- saved from url=(0185)https://www.freedesktop.org/wiki/Software/Plymouth/Scripts/?__goaway_challenge=meta-refresh&__goaway_id=eb648096cf6750f5fdd551e735049873&__goaway_referer=https%3A%2F%2Fwww.google.com%2F -->
+<html xmlns="http://www.w3.org/1999/xhtml"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+
+<title>Scripts</title>
+
+<link rel="stylesheet" href="./Scripts_files/style.css" type="text/css">
+<link rel="stylesheet" href="./Scripts_files/xorg.css" type="text/css">
+
+<link rel="stylesheet" href="./Scripts_files/local.css" type="text/css">
+
+
+<link rel="alternate" type="application/x-wiki" title="Edit this page" href="https://secure.freedesktop.org/write/www/ikiwiki.cgi?do=edit&amp;page=Software%2FPlymouth%2FScripts">
+
+
+
+
+
+</head>
+<body>
+
+<div class="page">
+<div class="pageheader">
+<div class="header">
+<span class="logo"><img src="./Scripts_files/logo.png"></span>
+
+
+<form method="get" action="https://www.google.com/search" id="searchform">
+ <div>
+  <input name="sitesearch" value="https://www.freedesktop.org/wiki/" type="hidden">
+  <input name="q" value="" id="searchbox" size="16" maxlength="255" type="text" placeholder="search">
+ </div>
+</form>
+
+
+<span class="headerpath">
+<span class="parentlinks">
+
+<a href="https://www.freedesktop.org/wiki/">www</a>/ 
+
+<a href="https://www.freedesktop.org/wiki/Software/">Software</a>/ 
+
+<a href="https://www.freedesktop.org/wiki/Software/Plymouth/">Plymouth</a>/ 
+
+</span>
+<span class="title">
+Scripts
+
+</span>
+</span>
+</div>
+
+
+<span class="actions">
+<ul>
+
+<li><a href="https://secure.freedesktop.org/write/www/ikiwiki.cgi?do=edit&amp;page=Software%2FPlymouth%2FScripts" rel="nofollow">Edit</a></li>
+
+
+
+<li><a href="https://cgit.freedesktop.org/wiki/www/log/Software/Plymouth/Scripts.mdwn">Page History</a></li>
+
+
+<li><a href="https://cgit.freedesktop.org/wiki/www/">Repo Info</a></li>
+
+
+
+
+</ul>
+</span>
+
+
+
+
+
+
+</div>
+
+
+
+<div id="pagebody">
+
+<div id="content">
+<p>This is a brief introduction to the Plymouth scripting language. The language has many points in common with Javascript and C, so if you know those languages, little should be of surprise. </p>
+
+<h1 id="basics">Basics</h1>
+
+<p>There are three types of supported comments: </p>
+
+<pre># script style line comments
+// C++ style line comments
+/* and C style block comments /* which may be nested */ */</pre>
+
+<p>There are some basic objects: numbers, strings, hashes, functions and null. </p>
+
+<p>Simple expression operations such as must be terminated with a semicolon, e.g. </p>
+
+<pre>a = b;</pre>
+
+<p>Multiple operations can be grouped using curly “{ }” brackets, e.g. </p>
+
+<pre>{
+ a = b;
+ c = a + 8;
+}</pre>
+
+<p>Numbers can be operated with +, -, *, / and %. Amend assignments (+=, /= etc.) are allowed, as are pre/post inc/decrement, e.g. </p>
+
+<pre>a *= ++b;</pre>
+
+<p>Strings can be appended using + (even to numbers), e.g. </p>
+
+<pre>a = “A” + 7 + “B”;  # gives a string “A7B”</pre>
+
+<p>Applying operations on incomparable operands gives a NULL, e.g. </p>
+
+<pre>a = “eight” / 2;  # gives a NULL</pre>
+
+<p>Comparisons return a number 1, for true, or 0, for false, e.g. </p>
+
+<pre>a = (7 &gt;= 6); # sets a to 1
+b = ("Cat" == "Dog"); # sets b to 0</pre>
+
+<p>Conditional execution operations, “if/else”, “while” and “for” are supported, e.g. </p>
+
+<pre>if (a &gt; 0)
+ {
+  a--;
+  b = 0;
+ }
+else
+ a = 0</pre>
+
+<p>Conditions evaluate NULL, 0 and “” (empty string) to false, everything else is true, e.g. </p>
+
+<pre>while (a--)
+ b *= a;</pre>
+
+<p>Or operations are lazily evaluated and return the first value that evaluates to true (And returns the first false value), e.g. </p>
+
+<pre>value = cached || (cached = do_lookup (index)); # if cached is already set then it is used, otherwise a lookup is executed
+if (value &gt; 0 &amp;&amp; value &lt; 10) valid == 1;</pre>
+
+<p>Hashes can be created by simply accessing their contents using a dot or [] brackets, e.g. </p>
+
+<pre>a.size = 1;
+b = a[“size”]; # b equals 1</pre>
+
+<p>All hash indexing is done using strings even when using a number, e.g. </p>
+
+<pre>a[1] = 1;
+a[“1”] = 2; # a[1] now equals 2</pre>
+
+<p>An auto incrementing hash can be constructed by defining a set between [] brackets, wth the indexing starting at zero, e.g. </p>
+
+<pre>a = [1, "c", [3, 2]]; # a[0] equals 1, a[1] equals "C", a[2][0] equals 3, a[2][1] equals 2</pre>
+
+<p>To define a function use the “fun” keyword, e.g. </p>
+
+<pre>fun functionname (index, par1, par2)
+ {
+  if (index == 1)
+   return par1;
+  else
+   return par2;
+ }</pre>
+
+<p>Functions have local variables but if a global one exists, that is used instead. You can force the use of a local even though a global already exists (and vice versa) by using the "local" and "global" hashes, e.g. </p>
+
+<pre>val = 1;             #global val = 1
+fun functionname ()
+ {
+  val = 2;           #global val = 2   (global exists, so is used)
+  local.val = 3;     #local  val = 3   (explicitly uses the local)
+  val = 4;           #local  val = 4   (local exists, so is used)
+  mval = 5;          #local mval = 5   (neither global nor local exist, so a local is created)
+ }</pre>
+
+<h1 id="plymouthinteraction">Plymouth Interaction</h1>
+
+<p>There are two basic Plymouth objects: Image and Sprite. </p>
+
+<h2 id="plymouthimages">Plymouth Images</h2>
+
+<p>To create a new image you need to supply the filename of the image within the theme image directory to Image, e.g. </p>
+
+<pre>box_image = Image ("box.png");
+logo_image = Image ("special://logo");   # "special://logo" is a special keyword which finds the logo image</pre>
+
+<p>You can also create images from text. These are useful to show text messages, e.g. </p>
+
+<pre>warning_image = Image.Text ("System running FSCK. This may take some time");</pre>
+
+<p>The default is white text color, but you can supply additional parameters of: red, green, blue, alpha, fontname and alignment. Default font is "Sans 12" and default alignment is "left". Alignement is only useful for multi-line text, and its possible values are "left", "center", or "right". </p>
+
+<pre>warning_image = Image.Text ("I feel faded", 0.8, 0.8, 0.8, 0.8, "Fixed");</pre>
+
+<p>The width and height of an image can be attained using GetWidth and GetHeight, e.g. </p>
+
+<pre>logo_area = logo_image.GetWidth() * logo_image.GetHeight();</pre>
+
+<p>An image can be rotated or scaled using Rotate and Scale, e.g. </p>
+
+<pre>upside_down_logo_image = logo_image.Rotate (3.1415); # the second paramiter is the angle in radians
+fat_logo_image = logo_image.Scale (logo_image.GetWidth() * 2 , logo_image.GetHeight ()) # make the image twice the width</pre>
+
+<h2 id="plymouthsprites">Plymouth Sprites</h2>
+
+<p>To place an image on the screen, we use sprites. </p>
+
+<p>To create a new sprite call Sprite, then set the image using SetImage, e.g. </p>
+
+<pre>my_sprite = Sprite ();
+my_sprite.SetImage (fat_logo_image);</pre>
+
+<p>You can also set the image while creating the sprite by supplying it to the constructor e.g. </p>
+
+<pre>my_sprite = Sprite (fat_logo_image);</pre>
+
+<p>The default placement of a new sprite is at the top left corner of the screen (at 0,0). To change the position call SetX and SetY, e.g. </p>
+
+<pre>my_sprite.SetX (100);
+my_sprite.SetY (200);</pre>
+
+<p>If there are multiple sprites it us useful to decide which sprite should be shown above other. This is controlled using the Z component, the sprite with higher the Z is drawn on top. </p>
+
+<pre>background_sprite.SetZ (-10);
+foreground_sprite.SetZ (10);</pre>
+
+<p>To set X, Y and Z in one call you can use SetPosition </p>
+
+<pre>logo_sprite.Setposition(100, 100, 0); # place at X=100, Y=100, Z=0</pre>
+
+<p>SetOpacity can make sprites transparent (the default opacity is solid 1) or even invisible when set to 0 , e.g. </p>
+
+<pre>faded_sprite.SetOpacity (0.5);
+invisible_sprite.SetOpacity (0);</pre>
+
+<p>It is also possible to get the X/Y/Z/Opcaity/Image properties of a sprite. </p>
+
+<pre>sprite.SetOpacity(sprite.GetOpacity()/2);
+sprite.SetPosition(sprite.GetX()+1, sprite.Gety()+1, sprite.GetZ());
+sprite.SetImage(sprite.GetImage().Rotate(0.1));</pre>
+
+<p>Knowing the size of the window can be useful to position sprites. This can be reached using Window.GetWidth and Window.GetHeight, e.g. </p>
+
+<pre>centred_sprite.SetX (Window.GetWidth ()  / 2 - centred_sprite.GetImage().GetWidth()  / 2);
+centred_sprite.SetY (Window.GetHeight () / 2 - centred_sprite.GetImage().GetHeight() / 2);</pre>
+
+<p>If the sprites do not fully cover the whole window, some of the sprite background will be exposed. To set the background colours use Window.SetBackground{Top,Bottom}Color. These take Red, Green and Blue values between 0 and 1, e.g. </p>
+
+<pre>Window.SetBackgroundTopColor (0, 0, 1);           # Nice blue on top of the screen fading to
+Window.SetBackgroundBottomColor (0.8, 0.2, 0.1);  # an equally nice brown on the bottom</pre>
+
+<h2 id="plymouthcallbacks">Plymouth Callbacks</h2>
+
+<p>Calling Plymouth.SetRefreshFunction with a function will set that function to be called up to 50 times every second, e.g. </p>
+
+<pre>fun refresh_callback ()
+{
+ time++;
+}
+Plymouth.SetRefreshFunction (refresh_callback);</pre>
+
+<p>Other callbacks which can be hooked onto are: </p>
+
+<ul>
+<li>Plymouth.SetBootProgressFunction: the callback function is called with two numbers, time spent booting so far and the progress (between 0 and 1) </li>
+<li>Plymouth.SetRootMountedFunction: the callback function is called when a new root is mounted </li>
+<li>Plymouth.SetKeyboardInputFunction: the callback function is called with a string containing a new character entered on the keyboard </li>
+<li>Plymouth.SetUpdateStatusFunction: the callback function is called with the new boot status string </li>
+<li>Plymouth.SetDisplayPasswordFunction: the callback function is called when the display should display a password dialogue. First arg is prompt string, the second is the number of bullets. </li>
+<li>Plymouth.SetDisplayQuestionFunction: the callback function is called when the display should display a question dialogue. First arg is prompt string, the second is the entry contents. </li>
+<li>Plymouth.SetDisplayNormalFunction: the callback function is called when the display should return to normal </li>
+<li>Plymouth.SetMessageFunction: the callback function is called when new message should be displayed. First arg is message to display. 
+e.g. </li>
+</ul>
+
+<pre>fun progress_callback (time, progress)
+{
+ progress_status = "We have waited " + time + "seconds and we are "+ (progress * 100) + "% though";
+ ...
+}
+Plymouth.SetBootProgressFunction (progress_callback);</pre>
+
+<p>To determine the mode of operation plymouth was started in use Plymouth.GetMode which returns a string of one of: "boot", "shutdown", "suspend", "resume" or unknown. </p>
+
+<pre>if (Plymouth.GetMode () == "suspend")
+{
+ ShowSuspendBackground();
+}</pre>
+
+<h2 id="mathematicsfunctions">Mathematics Functions</h2>
+
+<p>There are some basic mathematics functions to  </p>
+
+<ul>
+<li>Math.Abs: Absolute (positive) of a number </li>
+<li>Math.Min: The smaller of two numbers </li>
+<li>Math.Max: The greater of two numbers </li>
+<li>Math.Clamp: Takes 3 numbers, value, min and max. Function forces the value to be between min and max, otherwise either min or max are returned. </li>
+<li>Math.Pi: The value of Pi (3.14159...) </li>
+<li>Math.Cos: Cosine function </li>
+<li>Math.Sin: Sine function </li>
+<li>Math.Tan: Tangent function </li>
+<li>Math.ATan2: Arc tangent function taking 2 values (see "man atan2") </li>
+<li>Math.Sqrt: Square root </li>
+<li>Math.Int: Returns the rounded down integer. </li>
+<li>Math.Random: Returns a pseudo random number between 0 and 1. </li>
+</ul>
+
+</div>
+
+
+
+
+
+</div>
+
+<div id="footer" class="pagefooter">
+
+<div id="pageinfo">
+
+
+
+
+
+
+
+
+
+
+
+<div class="pagedate">
+Last edited <span class="date">Fri May  7 01:22:37 2021</span>
+<!-- Created <span class="date">Sun May 19 00:44:18 2013</span> -->
+</div>
+
+</div>
+
+
+<!-- from www -->
+</div>
+
+</div>
+
+
+
+</body></html>

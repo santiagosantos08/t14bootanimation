@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=t14exploded
+Description=ThinkPad T14 Gen 1 exploded view boot animation
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/t14exploded
+ScriptFile=/usr/share/plymouth/themes/t14exploded/thinkpad.script
