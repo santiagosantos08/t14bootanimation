@@ -229,8 +229,14 @@ PHASE_COMP_EXIT   = 9;
 PHASE_FEDORA      = 10;
 
 phase       = PHASE_INIT;
-if (Plymouth.GetMode() != "boot") // skip the Luks screen if not in boot mode, i.e shuting down, suspending, etc
+local.mode  = Plymouth.GetMode();
+if (local.mode == "shutdown" || local.mode == "suspend" || local.mode == "unknown") {
+    phase = PHASE_HOLD;
+} else if (local.mode == "resume") {
     phase = PHASE_COMP_ENTER;
+} else { // "boot"
+    phase = PHASE_INIT;
+}
 phase_frame = 0;
 total_frame = 0;
 
@@ -350,6 +356,16 @@ for (setup_i = 0; setup_i < COMP_COUNT; setup_i++) {
     lbl_sprites[setup_i].SetY(lbl_fy[setup_i]);
     lbl_sprites[setup_i].SetZ(3);
     lbl_sprites[setup_i].SetOpacity(0);
+}
+
+if (phase == PHASE_HOLD) {
+    for (setup_i = 0; setup_i < COMP_COUNT; setup_i++) {
+        comp_sprites[setup_i].SetY(comp_fy[setup_i]);
+        comp_sprites[setup_i].SetOpacity(1);
+
+        lbl_sprites[setup_i].SetX(lbl_fx[setup_i]);
+        lbl_sprites[setup_i].SetOpacity(1);
+    }
 }
 
 // Fedora logo: centered horizontally, base at vertical screen center
