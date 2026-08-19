@@ -1,6 +1,6 @@
-# t14bootanimation
+## Showcase
 
-A Plymouth boot animation theme showing an exploded view of a ThinkPad laptop.
+https://github.com/santiagosantos08/t14bootanimation/blob/main/video_showcase.mp4
 
 ## Prerequisites
 
