@@ -1,6 +1,6 @@
 ## Showcase
 
-<video src="https://github.com/santiagosantos08/t14bootanimation/raw/main/video_showcase.mp4" width="100%" controls></video>
+[![Watch the video showcase](t14exploded/thinkpad.png)](https://github.com/santiagosantos08/t14bootanimation/blob/main/video_showcase.mp4)
 
 ## Prerequisites
 
