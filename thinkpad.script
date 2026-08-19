@@ -147,7 +147,7 @@ comp_fx[30]=634;  comp_fy[30]=151;
 // Label final positions (x, y)
 lbl_fx[0]=1253;  lbl_fy[0]=983;
 lbl_fx[1]=337;   lbl_fy[1]=957;
-lbl_fx[2]=1223;  lbl_fy[2]=915;
+lbl_fx[2]=1223;  lbl_fy[2]=949;
 lbl_fx[3]=1241;  lbl_fy[3]=915;
 lbl_fx[4]=1159;  lbl_fy[4]=881;
 lbl_fx[5]=413;   lbl_fy[5]=868;
@@ -227,6 +227,8 @@ PHASE_COMP_EXIT   = 9;
 PHASE_FEDORA      = 10;
 
 phase       = PHASE_INIT;
+if (Plymouth.GetMode() != "boot")
+    phase = PHASE_COMP_ENTER;
 phase_frame = 0;
 total_frame = 0;
 
